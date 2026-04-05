@@ -1,0 +1,31 @@
+diff --git a/node_modules/@tanstack/start-config/dist/esm/vinxi-file-router.js b/node_modules/@tanstack/start-config/dist/esm/vinxi-file-router.js
+index 68e9df1..f4f68e4 100644
+--- a/node_modules/@tanstack/start-config/dist/esm/vinxi-file-router.js
++++ b/node_modules/@tanstack/start-config/dist/esm/vinxi-file-router.js
+@@ -1,13 +1,21 @@
+ import { BaseFileSystemRouter as VinxiBaseFileSystemRouter, analyzeModule as vinxiFsRouterAnalyzeModule, cleanPath as vinxiFsRouterCleanPath, } from 'vinxi/fs-router';
+-import { CONSTANTS as GENERATOR_CONSTANTS, startAPIRouteSegmentsFromTSRFilePath, } from '@tanstack/router-generator';
++
++// Patched: provide stubs for missing exports from @tanstack/router-generator
++const GENERATOR_CONSTANTS = { APIRouteExportVariable: 'APIRoute' };
++function startAPIRouteSegmentsFromTSRFilePath(inputPath, _tsrConfig) {
++    return inputPath.split('/').filter(Boolean).map((segment) => {
++        if (segment.startsWith('$')) {
++            if (segment === '$') return { type: 'splat', value: '' };
++            return { type: 'param', value: segment.slice(1) };
++        }
++        return { type: 'pathname', value: segment };
++    });
++}
++
+ export function tanstackStartVinxiFileRouter(opts) {
+     const apiBaseSegment = opts.apiBase.split('/').filter(Boolean).join('/');
+     const isAPIPath = new RegExp(`/${apiBaseSegment}/`);
+     return function (router, app) {
+-        // Our own custom File Router that extends the VinxiBaseFileSystemRouter
+-        // for splitting the API routes into its own "bundle"
+-        // and adding the $APIRoute metadata to the route object
+-        // This could be customized in future to support more complex splits
+         class TanStackStartFsRouter extends VinxiBaseFileSystemRouter {
+             toPath(src) {
+                 const inputPath = vinxiFsRouterCleanPath(src, this.config);

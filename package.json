@@ -1,0 +1,71 @@
+{
+	"name": "saga-app",
+	"version": "1.0.0",
+	"private": true,
+	"description": "Saga - Your Family's Story, Told Together",
+	"type": "module",
+	"scripts": {
+		"dev": "vinxi dev",
+		"build": "vinxi build",
+		"start": "vinxi start",
+		"check": "biome check .",
+		"check:write": "biome check --write .",
+		"typecheck": "tsc --noEmit",
+		"test": "vitest run",
+		"test:coverage": "vitest run --coverage",
+		"test:watch": "vitest",
+		"db:generate": "drizzle-kit generate",
+		"db:migrate": "drizzle-kit migrate",
+		"db:push": "drizzle-kit push",
+		"db:studio": "drizzle-kit studio",
+		"db:init": "tsx scripts/db-init.ts",
+		"postinstall": "patch-package",
+		"prepare": "husky"
+	},
+	"lint-staged": {
+		"*.{ts,tsx,js,jsx,json,css}": [
+			"biome check --write"
+		]
+	},
+	"keywords": [],
+	"author": "",
+	"license": "ISC",
+	"dependencies": {
+		"@neondatabase/serverless": "^1.0.2",
+		"@sendgrid/mail": "^8.1.6",
+		"@tanstack/react-query": "^5.96.2",
+		"@tanstack/react-router": "1.120.20",
+		"@tanstack/react-router-with-query": "1.120.20",
+		"@tanstack/server-functions-plugin": "^1.120.17",
+		"@tanstack/start": "1.120.20",
+		"clsx": "^2.1.1",
+		"date-fns": "^4.1.0",
+		"drizzle-orm": "^0.45.2",
+		"openai": "^6.33.0",
+		"patch-package": "^8.0.1",
+		"react": "^19.2.4",
+		"react-dom": "^19.2.4",
+		"stripe": "^22.0.0",
+		"tailwind-merge": "^3.5.0",
+		"tsx": "^4.21.0",
+		"vinxi": "0.5.3",
+		"zod": "^4.3.6"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "^2.4.10",
+		"@cloudflare/workers-types": "^4.20260405.1",
+		"@tailwindcss/forms": "^0.5.11",
+		"@tailwindcss/typography": "^0.5.19",
+		"@tailwindcss/vite": "^4.2.2",
+		"@types/react": "^19.2.14",
+		"@types/react-dom": "^19.2.3",
+		"@vitest/coverage-v8": "^4.1.2",
+		"drizzle-kit": "^0.31.10",
+		"husky": "^9.1.7",
+		"lint-staged": "^16.4.0",
+		"tailwindcss": "^4.2.2",
+		"typescript": "^6.0.2",
+		"vitest": "^4.1.2",
+		"wrangler": "^4.80.0"
+	}
+}

@@ -1,0 +1,15 @@
+name = "saga-app"
+compatibility_date = "2025-04-20"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+NODE_VERSION = "22.14.0"
+
+# Hyperdrive bindings - visitor (RLS-constrained) and system (elevated)
+[[hyperdrive]]
+binding = "HYPERDRIVE_VISITOR"
+id = "" # fill in after creating hyperdrive config
+
+[[hyperdrive]]
+binding = "HYPERDRIVE_SYSTEM"
+id = "" # fill in after creating hyperdrive config

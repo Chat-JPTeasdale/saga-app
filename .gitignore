@@ -1,0 +1,12 @@
+node_modules
+dist
+.output
+.vinxi
+.env
+.env.local
+*.local
+coverage
+.wrangler
+drizzle/migrations
+app.config.timestamp_*
+src/routeTree.gen.ts

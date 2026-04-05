@@ -1,0 +1,151 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/forms";
+@plugin "@tailwindcss/typography";
+
+@theme {
+	/* Saga Color Palette - Light Mode */
+	--color-primary: #8b4513;
+	--color-primary-hover: #6b3410;
+	--color-primary-light: #d4c4b7;
+	--color-secondary: #5c4033;
+	--color-text-dark: #2c1810;
+	--color-text-muted: #7d6b5d;
+	--color-text-light: #a69b8f;
+	--color-background: #faf6f1;
+	--color-background-secondary: #f5f0e6;
+	--color-background-tertiary: #f8f5f1;
+	--color-border: #e5ddd6;
+	--color-border-secondary: #d4c4b7;
+	--color-accent: #f5f0e6;
+	--text-2xs: 0.625rem;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root {
+		--color-primary: #d4a574;
+		--color-primary-hover: #e5b584;
+		--color-primary-light: #3d2f24;
+		--color-secondary: #a68a6d;
+		--color-text-dark: #f5f0e6;
+		--color-text-muted: #c4b5a7;
+		--color-text-light: #9b8d7f;
+		--color-background: #1a1512;
+		--color-background-secondary: #221b17;
+		--color-background-tertiary: #2a211c;
+		--color-border: #3d2f24;
+		--color-border-secondary: #4a3a2d;
+		--color-accent: #2a211c;
+	}
+}
+
+.dark {
+	--color-primary: #d4a574;
+	--color-primary-hover: #e5b584;
+	--color-primary-light: #3d2f24;
+	--color-secondary: #a68a6d;
+	--color-text-dark: #f5f0e6;
+	--color-text-muted: #c4b5a7;
+	--color-text-light: #9b8d7f;
+	--color-background: #1a1512;
+	--color-background-secondary: #221b17;
+	--color-background-tertiary: #2a211c;
+	--color-border: #3d2f24;
+	--color-border-secondary: #4a3a2d;
+	--color-accent: #2a211c;
+}
+
+html {
+	background-color: var(--color-background);
+	min-height: 100%;
+	color-scheme: light dark;
+}
+
+body {
+	font-family: "Inter", system-ui, -apple-system, sans-serif;
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
+	background-color: var(--color-background);
+	color: var(--color-text-dark);
+	min-height: 100vh;
+	transition:
+		background-color 0.3s ease,
+		color 0.3s ease;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+	font-family: "Playfair Display", serif;
+	letter-spacing: -0.02em;
+	color: var(--color-text-dark);
+}
+
+.bg-saga-gradient {
+	background: linear-gradient(
+		to bottom,
+		var(--color-background),
+		var(--color-background-secondary)
+	);
+}
+
+::-webkit-scrollbar {
+	width: 10px;
+	height: 10px;
+}
+
+::-webkit-scrollbar-track {
+	background: var(--color-background-secondary);
+}
+
+::-webkit-scrollbar-thumb {
+	background: var(--color-border-secondary);
+	border-radius: 5px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+	background: var(--color-primary);
+}
+
+input[type="text"],
+input[type="tel"],
+input[type="email"],
+textarea,
+select {
+	background-color: var(--color-background-tertiary);
+	border-color: var(--color-border-secondary);
+	color: var(--color-text-dark);
+	transition:
+		background-color 0.3s ease,
+		border-color 0.3s ease,
+		color 0.3s ease;
+}
+
+@media (prefers-color-scheme: dark) {
+	input[type="text"],
+	input[type="tel"],
+	input[type="email"],
+	textarea,
+	select {
+		background-color: var(--color-background-secondary);
+	}
+}
+
+input[type="text"]:focus,
+input[type="tel"]:focus,
+input[type="email"]:focus,
+textarea:focus,
+select:focus {
+	border-color: var(--color-primary);
+	ring-color: var(--color-primary);
+}
+
+button {
+	transition: all 0.2s ease;
+}
+
+.font-display {
+	font-family: "Playfair Display", serif;
+}
