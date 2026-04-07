@@ -4,5 +4,6 @@
 interface Env {
 	HYPERDRIVE_VISITOR: Hyperdrive;
 	HYPERDRIVE_SYSTEM: Hyperdrive;
+	AUDIO_BUCKET: R2Bucket;
 	NODE_VERSION: string;
 }

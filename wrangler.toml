@@ -13,3 +13,8 @@ id = "" # fill in after creating hyperdrive config
 [[hyperdrive]]
 binding = "HYPERDRIVE_SYSTEM"
 id = "" # fill in after creating hyperdrive config
+
+# R2 bucket for audio recordings
+[[r2_buckets]]
+binding = "AUDIO_BUCKET"
+bucket_name = "saga-audio"

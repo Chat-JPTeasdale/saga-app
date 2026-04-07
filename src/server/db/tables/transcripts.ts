@@ -1,4 +1,4 @@
-import { integer, pgTable, text } from "drizzle-orm/pg-core";
+import { bigint, integer, pgTable, text } from "drizzle-orm/pg-core";
 import { createdAt, deletedAt, id, publicId, updatedAt } from "../helpers";
 import { families } from "./families";
 import { users } from "./users";
@@ -13,6 +13,9 @@ export const transcripts = pgTable("transcripts", {
 		.notNull()
 		.references(() => users.id, { onDelete: "restrict" }),
 	content: text("content").notNull(),
+	audioKey: text("audio_key"),
+	audioDurationSeconds: integer("audio_duration_seconds"),
+	audioSizeBytes: bigint("audio_size_bytes", { mode: "number" }),
 	createdAt: createdAt(),
 	updatedAt: updatedAt(),
 	deletedAt: deletedAt(),

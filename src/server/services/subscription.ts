@@ -14,7 +14,7 @@ export function getSubscriptionStatus(
 		return subscriptionId ? "subscribed" : "will-expire";
 	}
 
-	if (!numberOfTranscripts || numberOfTranscripts <= 5) {
+	if (!numberOfTranscripts || numberOfTranscripts < 5) {
 		return "trial";
 	}
 
