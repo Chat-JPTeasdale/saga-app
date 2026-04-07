@@ -6,7 +6,7 @@ interface AudioStreamProps {
 	isStreaming: boolean;
 	onStreamingChange: (streaming: boolean) => void;
 	onTranscriptUpdate: (transcript: string) => void;
-	onTranscriptFinish: (transcript: string) => void;
+	onTranscriptFinish: (transcript: string, audioBlob: Blob | null) => void;
 	getRealtimeToken: () => Promise<{ client_secret: { value: string } }>;
 }
 
@@ -24,6 +24,9 @@ export function AudioStream({
 	const cleanupRef = useRef<(() => void) | null>(null);
 	const transcriptRef = useRef("");
 	const currentSpeakerRef = useRef<"Saga" | "User" | null>(null);
+	const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+	const audioChunksRef = useRef<Blob[]>([]);
+	const recordingStartTimeRef = useRef<number>(0);
 
 	const startStreaming = useCallback(async () => {
 		try {
@@ -37,6 +40,22 @@ export function AudioStream({
 					autoGainControl: true,
 				},
 			});
+
+			// Start MediaRecorder to capture user's audio in parallel with WebRTC
+			audioChunksRef.current = [];
+			recordingStartTimeRef.current = Date.now();
+			const mediaRecorder = new MediaRecorder(mediaStream, {
+				mimeType: MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
+					? "audio/webm;codecs=opus"
+					: "audio/webm",
+			});
+			mediaRecorder.ondataavailable = (event) => {
+				if (event.data.size > 0) {
+					audioChunksRef.current.push(event.data);
+				}
+			};
+			mediaRecorder.start(1000); // Collect data every second
+			mediaRecorderRef.current = mediaRecorder;
 
 			const pc = new RTCPeerConnection();
 
@@ -97,11 +116,26 @@ export function AudioStream({
 				for (const track of mediaStream.getTracks()) {
 					track.stop();
 				}
+
+				// Stop MediaRecorder and collect the final audio blob
+				let audioBlob: Blob | null = null;
+				const recorder = mediaRecorderRef.current;
+				if (recorder && recorder.state !== "inactive") {
+					recorder.stop();
+				}
+				if (audioChunksRef.current.length > 0) {
+					audioBlob = new Blob(audioChunksRef.current, {
+						type: "audio/webm",
+					});
+				}
+				mediaRecorderRef.current = null;
+
 				onStreamingChange(false);
-				onTranscriptFinish(transcriptRef.current);
+				onTranscriptFinish(transcriptRef.current, audioBlob);
 				setStatus("Disconnected");
 				transcriptRef.current = "";
 				currentSpeakerRef.current = null;
+				audioChunksRef.current = [];
 			};
 
 			setStatus("Connected.");

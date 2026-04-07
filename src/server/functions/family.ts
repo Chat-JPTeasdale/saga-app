@@ -11,6 +11,10 @@ import {
 	userFamilies,
 	users,
 } from "../db/schema";
+import {
+	getAudioPlaybackUrl,
+	getAudioUploadUrl,
+} from "../services/audio-storage";
 import { SESSION_COOKIE_NAME, validateSessionToken } from "../services/auth";
 import { generateAndSaveSaga } from "../services/generate-saga";
 import { getOpenAI } from "../services/openai";
@@ -215,6 +219,9 @@ export const addTranscriptAction = createServerFn({ method: "POST" })
 			familyId: number;
 			content: string;
 			newCharacters: { name: string; description: string }[];
+			audioKey?: string;
+			audioDurationSeconds?: number;
+			audioSizeBytes?: number;
 		}) => {
 			CreateTranscriptSchema.parse({
 				content: data.content,
@@ -228,22 +235,36 @@ export const addTranscriptAction = createServerFn({ method: "POST" })
 			data,
 		}): Promise<{
 			ok: boolean;
+			transcriptId?: number;
 			family?: FamilyWithDetails | null;
 			error?: string;
 		}> => {
 			const { db, user } = await requireAuth();
-			const { familyId, content, newCharacters } = data;
+			const {
+				familyId,
+				content,
+				newCharacters,
+				audioKey,
+				audioDurationSeconds,
+				audioSizeBytes,
+			} = data;
 
 			const family = await userGetFamily(db, user.id, familyId);
 			if (!family) {
 				return { ok: false, error: "Family not found" };
 			}
 
-			await db.insert(transcripts).values({
-				userId: user.id,
-				familyId: family.id,
-				content,
-			});
+			const [transcript] = await db
+				.insert(transcripts)
+				.values({
+					userId: user.id,
+					familyId: family.id,
+					content,
+					audioKey: audioKey || null,
+					audioDurationSeconds: audioDurationSeconds || null,
+					audioSizeBytes: audioSizeBytes || null,
+				})
+				.returning({ id: transcripts.id });
 
 			if (newCharacters.length > 0) {
 				await db.insert(familyCharacters).values(
@@ -261,7 +282,11 @@ export const addTranscriptAction = createServerFn({ method: "POST" })
 				familyId,
 			);
 
-			return { ok: true, family: familyWithDetails };
+			return {
+				ok: true,
+				transcriptId: transcript.id,
+				family: familyWithDetails,
+			};
 		},
 	);
 
@@ -644,4 +669,82 @@ ${prompt}
 		});
 
 		return JSON.parse(res.output_text);
+	});
+
+export const getAudioUploadUrlAction = createServerFn({ method: "POST" })
+	.validator((data: { familyId: number; transcriptId: number }) => data)
+	.handler(
+		async ({ data }): Promise<{ uploadUrl: string; audioKey: string }> => {
+			const { db, user } = await requireAuth();
+			const { familyId, transcriptId } = data;
+
+			const family = await userGetFamily(db, user.id, familyId);
+			if (!family) {
+				throw new Error("Family not found");
+			}
+
+			return getAudioUploadUrl(familyId, transcriptId);
+		},
+	);
+
+export const updateTranscriptAudioAction = createServerFn({ method: "POST" })
+	.validator(
+		(data: {
+			familyId: number;
+			transcriptId: number;
+			audioKey: string;
+			audioSizeBytes?: number;
+			audioDurationSeconds?: number;
+		}) => data,
+	)
+	.handler(async ({ data }): Promise<{ ok: boolean; error?: string }> => {
+		const { db, user } = await requireAuth();
+		const {
+			familyId,
+			transcriptId,
+			audioKey,
+			audioSizeBytes,
+			audioDurationSeconds,
+		} = data;
+
+		const family = await userGetFamily(db, user.id, familyId);
+		if (!family) {
+			return { ok: false, error: "Family not found" };
+		}
+
+		await db
+			.update(transcripts)
+			.set({
+				audioKey,
+				audioSizeBytes: audioSizeBytes || null,
+				audioDurationSeconds: audioDurationSeconds || null,
+			})
+			.where(
+				and(
+					eq(transcripts.id, transcriptId),
+					eq(transcripts.familyId, familyId),
+				),
+			);
+
+		return { ok: true };
+	});
+
+export const getAudioPlaybackUrlAction = createServerFn({ method: "GET" })
+	.validator((data: { familyId: number; transcriptId: number }) => data)
+	.handler(async ({ data }): Promise<{ playbackUrl: string | null }> => {
+		const { db, user } = await requireAuth();
+		const { familyId, transcriptId } = data;
+
+		const family = await getFamilyWithDetails(db, user.id, familyId);
+		if (!family) {
+			throw new Error("Family not found");
+		}
+
+		const transcript = family.transcripts.find((t) => t.id === transcriptId);
+		if (!transcript?.audioKey) {
+			return { playbackUrl: null };
+		}
+
+		const playbackUrl = await getAudioPlaybackUrl(transcript.audioKey);
+		return { playbackUrl };
 	});

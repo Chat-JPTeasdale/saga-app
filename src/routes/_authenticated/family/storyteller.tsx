@@ -1,12 +1,18 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { AudioStream } from "~/components/blocks/audio-stream";
 import type { TranscriptSummary } from "~/lib/ai/schemas/transcript-summary";
 import {
+	getRandomPrompts,
+	STORY_PROMPT_CATEGORY_LABELS,
+} from "~/lib/constants/story-prompts";
+import {
 	addTranscriptAction,
+	getAudioUploadUrlAction,
 	getRealtimeToken,
 	regenerateSagaAction,
 	summarizeTranscriptAction,
+	updateTranscriptAudioAction,
 } from "~/server/functions/family";
 
 export const Route = createFileRoute("/_authenticated/family/storyteller")({
@@ -26,6 +32,7 @@ function StorytellerPage() {
 
 	const characters = summary?.characters || [];
 	const prompt = summary?.prompt || "";
+	const suggestedPrompts = useMemo(() => getRandomPrompts(4), []);
 
 	const handleTranscriptUpdate = useCallback(
 		async (transcript: string) => {
@@ -54,7 +61,7 @@ ${transcript}
 	);
 
 	const handleTranscriptFinish = useCallback(
-		async (transcript: string) => {
+		async (transcript: string, audioBlob: Blob | null) => {
 			if (!family) return;
 
 			if (transcript.length < 100) {
@@ -76,13 +83,46 @@ ${transcript}
 						description: c.description,
 					}));
 
-				await addTranscriptAction({
+				const result = await addTranscriptAction({
 					data: {
 						familyId: family.id,
 						content: transcript,
 						newCharacters,
 					},
 				});
+
+				// Upload audio to R2 if we have a recording and a transcript ID
+				if (audioBlob && audioBlob.size > 0 && result.transcriptId) {
+					try {
+						const { uploadUrl, audioKey } = await getAudioUploadUrlAction({
+							data: {
+								familyId: family.id,
+								transcriptId: result.transcriptId,
+							},
+						});
+
+						await fetch(uploadUrl, {
+							method: "PUT",
+							body: audioBlob,
+							headers: {
+								"Content-Type": "audio/webm",
+							},
+						});
+
+						// Update the transcript record with audio metadata
+						await updateTranscriptAudioAction({
+							data: {
+								familyId: family.id,
+								transcriptId: result.transcriptId,
+								audioKey,
+								audioSizeBytes: audioBlob.size,
+							},
+						});
+					} catch (audioErr) {
+						// Audio upload failure is non-fatal: transcript is already saved
+						console.error("Audio upload failed:", audioErr);
+					}
+				}
 
 				await regenerateSagaAction({
 					data: { familyId: family.id },
@@ -137,19 +177,33 @@ ${transcript}
 						</div>
 					</div>
 				) : !isStreaming && !isInSession ? (
-					<div className="mx-auto max-w-md">
-						<div className="bg-accent border-border-secondary flex flex-col gap-4 rounded-lg border p-6 shadow-sm">
-							<div className="flex items-center justify-center gap-2">
-								<h1 className="text-primary text-3xl font-bold">Hint</h1>
-							</div>
+					<div className="mx-auto w-full max-w-2xl space-y-6">
+						<div className="bg-accent border-border-secondary flex flex-col gap-3 rounded-lg border p-6 shadow-sm">
+							<h1 className="text-primary text-center text-2xl font-bold">
+								What story will you tell?
+							</h1>
 							<p className="text-secondary text-center text-base leading-relaxed">
-								Take your time when telling your story, there's no need to
-								pause, you can stop and start talking as you please.
+								Tap "Begin your Story" below and start talking. Take your time
+								-- you can pause and resume as you please.
 							</p>
-							<p className="text-secondary text-center text-base leading-relaxed">
-								To start speaking, tap "Begin your Story". When you are done,
-								tap "Finish your Story".
-							</p>
+						</div>
+						<div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+							{suggestedPrompts.map((sp) => (
+								<div
+									key={sp.id}
+									className="border-border rounded-lg border bg-white p-4 shadow-sm dark:bg-background-secondary"
+								>
+									<div className="text-primary mb-1 text-xs font-semibold uppercase tracking-wide">
+										{STORY_PROMPT_CATEGORY_LABELS[sp.category]}
+									</div>
+									<p className="text-text-dark text-sm font-medium leading-snug">
+										{sp.prompt}
+									</p>
+									<p className="text-text-muted mt-1 text-xs leading-relaxed">
+										{sp.followUp}
+									</p>
+								</div>
+							))}
 						</div>
 					</div>
 				) : characters.length > 0 ? (

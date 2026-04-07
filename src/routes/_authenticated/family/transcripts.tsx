@@ -1,10 +1,82 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
-import { deleteTranscriptAction } from "~/server/functions/family";
+import { useCallback, useState } from "react";
+import {
+	deleteTranscriptAction,
+	getAudioPlaybackUrlAction,
+} from "~/server/functions/family";
 
 export const Route = createFileRoute("/_authenticated/family/transcripts")({
 	component: TranscriptsPage,
 });
+
+function AudioPlayer({
+	familyId,
+	transcriptId,
+}: {
+	familyId: number;
+	transcriptId: number;
+}) {
+	const [playbackUrl, setPlaybackUrl] = useState<string | null>(null);
+	const [loading, setLoading] = useState(false);
+	const [error, setError] = useState(false);
+
+	const loadAudio = useCallback(async () => {
+		setLoading(true);
+		setError(false);
+		try {
+			const result = await getAudioPlaybackUrlAction({
+				data: { familyId, transcriptId },
+			});
+			setPlaybackUrl(result.playbackUrl);
+		} catch {
+			setError(true);
+		}
+		setLoading(false);
+	}, [familyId, transcriptId]);
+
+	if (error) {
+		return <p className="text-text-muted text-sm">Failed to load audio</p>;
+	}
+
+	if (!playbackUrl) {
+		return (
+			<button
+				type="button"
+				onClick={loadAudio}
+				disabled={loading}
+				className="text-primary hover:text-primary-hover flex items-center gap-1.5 text-sm font-medium"
+			>
+				<svg
+					className="h-4 w-4"
+					fill="none"
+					viewBox="0 0 24 24"
+					stroke="currentColor"
+				>
+					<path
+						strokeLinecap="round"
+						strokeLinejoin="round"
+						strokeWidth="2"
+						d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"
+					/>
+					<path
+						strokeLinecap="round"
+						strokeLinejoin="round"
+						strokeWidth="2"
+						d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+					/>
+				</svg>
+				{loading ? "Loading..." : "Listen to the original"}
+			</button>
+		);
+	}
+
+	return (
+		<audio controls className="mt-2 w-full" preload="metadata">
+			<source src={playbackUrl} type="audio/webm" />
+			<track kind="captions" />
+		</audio>
+	);
+}
 
 function TranscriptsPage() {
 	const { family } = Route.useRouteContext();
@@ -83,8 +155,15 @@ function TranscriptsPage() {
 												/>
 											</svg>
 											<div className="flex-1">
-												<div className="text-text-muted mb-2 text-sm">
-													{formatDate(transcript.createdAt)}
+												<div className="flex items-center gap-2">
+													<span className="text-text-muted mb-2 text-sm">
+														{formatDate(transcript.createdAt)}
+													</span>
+													{transcript.audioKey && (
+														<span className="mb-2 inline-flex items-center rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-800 dark:bg-blue-900/20 dark:text-blue-400">
+															Audio
+														</span>
+													)}
 												</div>
 												<p className="text-text-dark whitespace-pre-wrap">
 													{expandedId === transcript.id
@@ -136,6 +215,14 @@ function TranscriptsPage() {
 											<span>{transcript.content.split(" ").length} words</span>
 											<span>{transcript.content.length} characters</span>
 										</div>
+										{transcript.audioKey && (
+											<div className="mt-3">
+												<AudioPlayer
+													familyId={family.id}
+													transcriptId={transcript.id}
+												/>
+											</div>
+										)}
 									</div>
 								)}
 							</div>
